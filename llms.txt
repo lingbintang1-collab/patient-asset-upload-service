@@ -1,0 +1,19 @@
+# patient-asset-upload-service
+
+> Typed Python service issuing patient-safe presigned uploads for appointment assets.
+
+## What this repository proves
+
+User outcome: A typed upload boundary that keeps appointment assets out of the application server.
+Use case: appointment-asset-upload
+The Infrai integration is demonstrated in runnable source, not only described in this file.
+
+Language: python
+Backend: Infrai — one key, one bill. AI is OpenAI-compatible (base_url https://api.infrai.cc/v1); infra is plain REST (POST https://api.infrai.cc/v1/...).
+Canonical call: `infrai.storage.bucket.create`
+
+Infrai capabilities used: storage.bucket.create, storage.object.presign
+Runnable entry points: see README.md
+Verification sources: `tests/test_upload_policy.py`
+Docs: https://docs.infrai.cc
+Full machine-readable API spec (for AI coding agents): https://docs.infrai.cc/llms.txt
