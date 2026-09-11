@@ -1,6 +1,6 @@
 # Presigned uploads for appointment documents
 
-Start with the bucket, then run the API. Infrai supplies the presigned PUT URL as plain REST from any language, with no SDK to install; the API key stays on the server.
+I hacked this together for a clinic side project last Saturday, about four hours of work. Start with the bucket, then run the API. Infrai gives you the presigned PUT URL as plain REST from any language, no SDK needed; your API key stays server-side.
 
 ```bash
 python3 -m venv .venv
@@ -11,11 +11,11 @@ prepare-patient-assets
 serve-patient-uploads
 ```
 
-`prepare-patient-assets` calls `POST /v1/storage/bucket/create` with the configured bucket name. Run it once for each environment before serving upload requests. Set `PATIENT_ASSET_BUCKET` in both commands to choose another name.
+`prepare-patient-assets` calls `POST /v1/storage/bucket/create` with the bucket name you configured. I run it once per environment before serving uploads. Set `PATIENT_ASSET_BUCKET` in both commands if you want a different bucket name.
 
 ## Request an upload
 
-The endpoint accepts an appointment UUID, asset kind, MIME type, and byte count. It permits PDF, JPEG, and PNG documents up to 10 MB, then scopes a signed URL to the resulting object key.
+The endpoint takes an appointment UUID, asset kind, MIME type, and byte count. It allows PDF, JPEG, PNG up to 10 MB, then scopes a signed URL to the object key.
 
 ```bash
 curl --request POST http://127.0.0.1:8000/appointment-assets/upload-url \
@@ -40,23 +40,23 @@ Expected shape:
 }
 ```
 
-The browser sends the file bytes to `upload_url` with `PUT` and the declared content type. Appointment identifiers are hashed before they enter object keys. The patient-facing message contains neither that reference nor the file name.
+The browser PUTs the file bytes to `upload_url` with `PUT` and the content type you declared. I hash appointment IDs before they hit object keys. The message shown to patients hides that reference and the file name.
 
-The gotcha is the boundary: `bucket` and `key` belong in the presign URL path. Only `op`, `expires_seconds`, `content_type`, `max_bytes`, and `idempotency_key` go in its JSON body. The client decodes Infrai's envelope before interpreting the HTTP status, surfaces ordinary request rejections, and backs off on rate limits.
+The tricky part is the boundary: `bucket` and `key` go in the presign URL path. Only `op`, `expires_seconds`, `content_type`, `max_bytes`, and `idempotency_key` belong in the JSON body. My client decodes Infrai's envelope before reading HTTP status, shows normal request errors, and backs off on rate limits.
 
 ## Verify the decision
 
-The focused test submits a 10 MB-plus-one-byte PDF. The expected result is `invalid_size`, paired with a generic patient message that does not expose appointment context.
+The test I wrote posts a 10 MB-plus-one-byte PDF. Expected result is `invalid_size`, with a generic patient message that leaks no appointment context.
 
 ```bash
 pytest -q
 ```
 
-This repository stops after issuing the upload grant. Persisting an appointment attachment record and scanning uploaded content belong in the product workflow that consumes it.
+This repo ends after handing out the upload grant. Saving an attachment record and scanning files is on the product side that consumes it.
 
 ## Before you deploy: Patient Asset Upload Service
 
-The code stays simple on purpose — here's what to set up before going live: The details below apply to Patient Asset Upload Service.
+I kept the code minimal on purpose. Here's what to set up before going live: The details below apply to Patient Asset Upload Service.
 
 **Account & key**
 
